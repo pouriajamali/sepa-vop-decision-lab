@@ -7,26 +7,45 @@ try
     switch (args)
     {
         case ["run", var fixture]:
-            Console.WriteLine(JsonSerializer.Serialize(ScenarioRunner.Run(ScenarioRunner.Read(fixture)),
-                ScenarioRunner.Json));
+            Write(ScenarioRunner.Run(ScenarioRunner.Read(fixture)));
+            return 0;
+        case ["run", var fixture, "--policy", var policy]:
+            Write(ScenarioRunner.Run(ScenarioRunner.Read(fixture), PolicyProfile.Parse(policy)));
+            return 0;
+        case ["matrix"]:
+            Write(PolicyProfile.Profiles);
+            return 0;
+        case ["names", var labelFile]:
+            Write(NameStudy.Compare(NameStudy.Read(labelFile)));
             return 0;
         case ["demo", var folder, var output]:
             var scenarios = Directory.GetFiles(folder, "*.json")
                 .Where(path => !path.EndsWith(".expected.json", StringComparison.Ordinal))
                 .OrderBy(path => path, StringComparer.Ordinal)
-                .Select(path => ScenarioRunner.Run(ScenarioRunner.Read(path))).ToArray();
+                .Select(ScenarioRunner.Read).ToArray();
             if (scenarios.Length == 0)
                 throw new InvalidDataException("The demo requires at least one scenario.");
+            if (scenarios.Select(scenario => scenario.Id).Distinct(StringComparer.Ordinal).Count() != scenarios.Length)
+                throw new InvalidDataException("Demo scenario IDs must be unique.");
+            var nameFile = Path.Combine(folder, "names", "pairs.json");
+            var dataset = new
+            {
+                Profiles = PolicyProfile.Profiles,
+                Runs = (from profile in PolicyProfile.Profiles
+                        from scenario in scenarios
+                        select ScenarioRunner.Run(scenario, profile)).ToArray(),
+                Names = NameStudy.Compare(NameStudy.Read(nameFile))
+            };
             using (var stream = typeof(ScenarioRunner).Assembly.GetManifestResourceStream("VopLab.Demo")!)
             using (var reader = new StreamReader(stream))
             {
                 var page = reader.ReadToEnd().Replace("/*__DATA__*/",
-                    JsonSerializer.Serialize(scenarios, ScenarioRunner.Json), StringComparison.Ordinal);
+                    JsonSerializer.Serialize(dataset, ScenarioRunner.Json), StringComparison.Ordinal);
                 File.WriteAllText(output, page, new UTF8Encoding(false));
             }
             return 0;
         default:
-            Console.Error.WriteLine("Usage: VopLab run <scenario.json> | demo <fixture-directory> <output.html>");
+            Console.Error.WriteLine("Usage: VopLab run <scenario.json> [--policy <id>] | matrix | names <pairs.json> | demo <fixture-directory> <output.html>");
             return 2;
     }
 }
@@ -36,3 +55,5 @@ catch (Exception error) when (error is IOException or UnauthorizedAccessExceptio
     Console.Error.WriteLine(error.Message);
     return 1;
 }
+
+static void Write<T>(T value) => Console.WriteLine(JsonSerializer.Serialize(value, ScenarioRunner.Json));

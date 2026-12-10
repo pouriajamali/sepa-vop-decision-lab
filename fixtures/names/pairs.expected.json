@@ -1,0 +1,28 @@
+{
+  "exact": {
+    "trueMatch": 1,
+    "trueNonMatch": 4,
+    "falseMatch": 1,
+    "falseNonMatch": 6
+  },
+  "folded": {
+    "trueMatch": 5,
+    "trueNonMatch": 2,
+    "falseMatch": 3,
+    "falseNonMatch": 2
+  },
+  "exactAccepted": [
+    "identical",
+    "same-visible-name"
+  ],
+  "foldedAccepted": [
+    "identical",
+    "given-initial",
+    "initial-collision",
+    "compound-punctuation",
+    "accent-alias",
+    "accent-collision",
+    "apostrophe",
+    "same-visible-name"
+  ]
+}

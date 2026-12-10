@@ -1,0 +1,98 @@
+[
+  {
+    "id": "identical",
+    "category": "control",
+    "entered": "Lumen Reed Works",
+    "registered": "Lumen Reed Works",
+    "sameEntity": true,
+    "truthBasis": "One invented registry identity with the same submitted and registered label."
+  },
+  {
+    "id": "given-initial",
+    "category": "abbreviation",
+    "entered": "A. Juniper",
+    "registered": "Aster Juniper",
+    "sameEntity": true,
+    "truthBasis": "The invented identity explicitly uses this initialled alias."
+  },
+  {
+    "id": "initial-collision",
+    "category": "abbreviation",
+    "entered": "A. Juniper",
+    "registered": "Aster Juniper",
+    "sameEntity": false,
+    "truthBasis": "The submitted initial belongs to a separate invented identity named Aspen Juniper."
+  },
+  {
+    "id": "compound-punctuation",
+    "category": "compound",
+    "entered": "Iris Vale-Sol",
+    "registered": "Iris Vale Sol",
+    "sameEntity": true,
+    "truthBasis": "The invented registry treats the hyphenated label as an alias for the same identity."
+  },
+  {
+    "id": "compound-other",
+    "category": "compound",
+    "entered": "Iris Vale-Sol",
+    "registered": "Iris Vale Snow",
+    "sameEntity": false,
+    "truthBasis": "The last component designates a distinct invented identity."
+  },
+  {
+    "id": "accent-alias",
+    "category": "special characters",
+    "entered": "Néra Quartz",
+    "registered": "Nera Quartz",
+    "sameEntity": true,
+    "truthBasis": "The invented registry explicitly assigns the accentless spelling to this identity."
+  },
+  {
+    "id": "accent-collision",
+    "category": "special characters",
+    "entered": "Néra Quartz",
+    "registered": "Nera Quartz",
+    "sameEntity": false,
+    "truthBasis": "This labelled pair refers to two distinct invented identities with overlapping spellings."
+  },
+  {
+    "id": "ligature",
+    "category": "special characters",
+    "entered": "Æster Rune",
+    "registered": "Aester Rune",
+    "sameEntity": true,
+    "truthBasis": "The invented registry equates these spellings for this identity."
+  },
+  {
+    "id": "apostrophe",
+    "category": "special characters",
+    "entered": "Luma D’Arven",
+    "registered": "Luma D-Arven",
+    "sameEntity": true,
+    "truthBasis": "Both punctuation forms designate the same invented entity."
+  },
+  {
+    "id": "unrelated",
+    "category": "control",
+    "entered": "Mica Harbor",
+    "registered": "Lumen Reed Works",
+    "sameEntity": false,
+    "truthBasis": "Separate invented organization IDs."
+  },
+  {
+    "id": "same-visible-name",
+    "category": "control",
+    "entered": "Lumen Reed Works",
+    "registered": "Lumen Reed Works",
+    "sameEntity": false,
+    "truthBasis": "Separate invented registry identities share a visible name."
+  },
+  {
+    "id": "all-initials",
+    "category": "abbreviation",
+    "entered": "A. J.",
+    "registered": "Aster Juniper",
+    "sameEntity": true,
+    "truthBasis": "An alias in the synthetic register lacks any full token."
+  }
+]

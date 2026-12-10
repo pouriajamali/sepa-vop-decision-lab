@@ -1,0 +1,27 @@
+{
+  "profiles": [
+    [
+      "sample-v1.1",
+      "1.1",
+      "2026-09-20"
+    ],
+    [
+      "sample-v1.2",
+      "1.2",
+      "2027-05-16"
+    ],
+    [
+      "preview-v2.0",
+      "2.0",
+      "2027-11-28"
+    ]
+  ],
+  "defaultPolicy": "sample-v1.1",
+  "lateRevision": "closeMatch",
+  "staleDecision": "supersededRevision",
+  "timeout": "unavailable",
+  "serviceNotice": "The responding PSP's verification service is unavailable.",
+  "accountNotice": "The responding PSP does not maintain the supplied test account.",
+  "closedNotice": "The responding PSP reports that the test account is closed.",
+  "outOfScopeNotice": "The responding PSP reports that the test account is outside VoP scope."
+}

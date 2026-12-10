@@ -24,14 +24,15 @@ public static class ScenarioRunner
         JsonSerializer.Deserialize<Scenario>(File.ReadAllText(path), Json)
         ?? throw new InvalidDataException("Expected a scenario object.");
 
-    public static RunResult Run(Scenario scenario)
+    public static RunResult Run(Scenario scenario, PolicyProfile? profile = null)
     {
         if (string.IsNullOrWhiteSpace(scenario.Id) || scenario.StartUtc == default ||
             scenario.StartUtc.Offset != TimeSpan.Zero || scenario.Events is not { Length: > 0 })
             throw new InvalidDataException("A scenario ID, UTC start and events are required.");
 
         var clock = new ReplayClock(scenario.StartUtc);
-        var payer = new PayerSession(clock);
+        var policy = profile ?? PolicyProfile.Baseline;
+        var payer = new PayerSession(clock, policy);
         var outbox = new Dictionary<RequestKey, Response>();
         var timeline = new List<Trace>();
         Outcome? lastArrival = null;
@@ -48,7 +49,7 @@ public static class ScenarioRunner
             {
                 case EventKind.Start:
                     var key = RequireKey(step.Key);
-                    if (step.Override is not null || !outbox.TryAdd(key, SyntheticPsp.Reply(key, step.Payee)))
+                    if (step.Override is not null || !outbox.TryAdd(key, SyntheticPsp.Reply(key, step.Payee, policy)))
                         throw new InvalidDataException("Start requires a fresh request key and no response override.");
                     lastArrival = null;
                     timeline.Add(payer.Start(key));
@@ -86,7 +87,7 @@ public static class ScenarioRunner
             }
         }
 
-        return new RunResult(scenario.Id, PayerSession.Policy, timeline.ToArray(), lastArrival);
+        return new RunResult(scenario.Id, policy.LabId, timeline.ToArray(), lastArrival);
     }
 
     private static RequestKey RequireKey(RequestKey? key)
@@ -106,13 +107,19 @@ public static class ScenarioRunner
 
 internal static class SyntheticPsp
 {
-    public static Response Reply(RequestKey key, string? payee) => payee switch
+    public static Response Reply(RequestKey key, string? payee, PolicyProfile policy) => payee switch
     {
         "original" => new(key, Outcome.Match),
         "edited" => new(key, Outcome.CloseMatch, "Juniper Compass Studio"),
         "unrelated" => new(key, Outcome.NoMatch),
         "offline" => new(key, Outcome.Unavailable, Failure: "ServiceUnavailable"),
         "unknown-account" => new(key, Outcome.Unavailable, Failure: "AccountNotMaintained"),
+        "closed-account" => ReplyWithDetail(key, policy, UnavailableDetail.ClosedAccount),
+        "out-of-scope-account" => ReplyWithDetail(key, policy, UnavailableDetail.AccountOutOfScope),
         _ => throw new InvalidDataException("Unknown synthetic payee.")
     };
+
+    private static Response ReplyWithDetail(RequestKey key, PolicyProfile policy, UnavailableDetail detail) =>
+        new(key, Outcome.Unavailable, Failure: "VerificationNotPossible",
+            Detail: policy.IncludesUnavailableDetail ? detail : null);
 }

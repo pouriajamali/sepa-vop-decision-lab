@@ -45,6 +45,7 @@ footer{font-size:.88rem;margin-top:16px}
 <button id="previous" type="button">Previous</button>
 <button id="next" type="button" class="primary">Next event</button>
 <button id="reset" type="button">Reset</button>
+<label for="profile">Policy</label><select id="profile"></select>
 <span id="position" class="muted"></span>
 </div>
 <div class="grid" aria-live="polite" aria-atomic="true">
@@ -67,11 +68,21 @@ footer{font-size:.88rem;margin-top:16px}
 <table><thead><tr><th scope="col">UTC time</th><th scope="col">Decision</th><th scope="col">Received</th><th scope="col">Payer sees</th></tr></thead><tbody id="trace"></tbody></table>
 <details><summary>CLI JSON for this scenario</summary><pre id="json"></pre></details>
 </section>
+<section class="audit" aria-labelledby="policyHeading">
+<h2 id="policyHeading">Policy matrix</h2>
+<table><thead><tr><th scope="col">Lab profile</th><th scope="col">EPC effective date</th><th scope="col">Replay behavior</th></tr></thead><tbody id="matrix"></tbody></table>
+</section>
+<section class="audit" aria-labelledby="namesHeading">
+<h2 id="namesHeading">Synthetic name comparison</h2>
+<p class="muted">The same spelling can describe two entities. Counts below use the fixture labels for this 12-pair study.</p>
+<table><thead><tr><th scope="col">Method</th><th scope="col">False matches</th><th scope="col">False non-matches</th></tr></thead><tbody id="scores"></tbody></table>
+<details><summary>View the labelled name pairs</summary><table><thead><tr><th scope="col">Entered</th><th scope="col">Registered</th><th scope="col">Fixture truth</th><th scope="col">Exact</th><th scope="col">Folded</th></tr></thead><tbody id="pairs"></tbody></table></details>
+</section>
 <footer>Fictional data · Offline verification replay · Pouria Jamali</footer>
 </main>
 <script>
 "use strict";
-const scenarios = /*__DATA__*/;
+const dataset = /*__DATA__*/;
 const byId = id => document.getElementById(id);
 const labels = {
   pending:"Pending", match:"Match", closeMatch:"Close Match", noMatch:"No Match", unavailable:"Unavailable",
@@ -82,18 +93,40 @@ const labels = {
 };
 const keyText = key => key ? key.intentId + " / rev " + key.payeeRevision + " / " + key.correlationId : "No active request";
 const select = byId("scenario");
+const profile = byId("profile");
+function rowFor(values) {
+  const row = document.createElement("tr");
+  for (const value of values) row.insertCell().textContent = value;
+  return row;
+}
+for (const policy of dataset.profiles) {
+  profile.add(new Option(policy.epcRulebook + " · " + policy.label, policy.labId));
+  byId("matrix").append(rowFor([policy.labId, policy.publishedEffectiveDate, policy.replayBehavior]));
+}
+for (const [label, metrics] of [["Ordinal exact", dataset.names.exact], ["Folded with initials", dataset.names.folded]]) {
+  byId("scores").append(rowFor([label, metrics.falseMatch, metrics.falseNonMatch]));
+}
+for (const comparison of dataset.names.cases) {
+  const pair = comparison.case;
+  byId("pairs").append(rowFor([pair.entered, pair.registered, (pair.sameEntity ? "Same · " : "Different · ") + pair.truthBasis,
+    comparison.exactAccepted ? "Accepted" : "Rejected", comparison.foldedAccepted ? "Accepted" : "Rejected"]));
+}
+const scenarios = dataset.runs.filter(run => run.policy === dataset.profiles[0].labId);
+const selectedRun = () => dataset.runs.find(run => run.policy === profile.value && run.scenario === select.value);
 for (const scenario of scenarios) {
   select.add(new Option(scenario.scenario.replaceAll("-", " "), scenario.scenario));
 }
 if (scenarios.some(scenario => scenario.scenario === "late-revision")) select.value = "late-revision";
+const canReplayLate = run => run.scenario === "late-revision" && run.timeline.length > 1 &&
+  run.timeline.at(-1).decision === "supersededRevision";
 let index;
 function reset() {
-  const scenario = scenarios[select.selectedIndex];
-  index = scenario.scenario === "late-revision" ? scenario.timeline.length - 2 : 0;
+  const scenario = selectedRun();
+  index = canReplayLate(scenario) ? scenario.timeline.length - 2 : 0;
   render();
 }
 function render() {
-  const run = scenarios[select.selectedIndex];
+  const run = selectedRun();
   const shown = run.timeline.slice(0, index + 1);
   const current = shown[index];
   const baseline = current.lastArrivalWins ?? "pending";
@@ -110,11 +143,13 @@ function render() {
   byId("position").textContent = "Event " + (index + 1) + " of " + run.timeline.length;
   byId("previous").disabled = index === 0;
   byId("next").disabled = index === run.timeline.length - 1;
-  byId("next").textContent = run.scenario === "late-revision" && index === run.timeline.length - 2
+  byId("next").textContent = canReplayLate(run) && index === run.timeline.length - 2
     ? "Replay old Match" : "Next event";
   const rows = shown.map(event => {
     const row = document.createElement("tr");
-    const reply = event.received ? labels[event.received.outcome] + " · " + keyText(event.received.key) : "—";
+    const details = { closedAccount:"Closed account", accountOutOfScope:"Account outside VoP scope" };
+    const reply = event.received ? [labels[event.received.outcome], keyText(event.received.key),
+      details[event.received.detail]].filter(Boolean).join(" · ") : "—";
     for (const value of [new Date(event.atUtc).toISOString().slice(11), labels[event.decision], reply, labels[event.visible]]) {
       const cell = row.insertCell();
       cell.textContent = value;
@@ -125,6 +160,7 @@ function render() {
   byId("json").textContent = JSON.stringify(run, null, 2);
 }
 select.addEventListener("change", reset);
+profile.addEventListener("change", reset);
 byId("reset").addEventListener("click", reset);
 byId("previous").addEventListener("click", () => { index--; render(); });
 byId("next").addEventListener("click", () => { index++; render(); });
