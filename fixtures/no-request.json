@@ -1,0 +1,15 @@
+{
+  "id": "no-request",
+  "startUtc": "2026-12-10T09:00:00Z",
+  "events": [
+    {
+      "atMs": 0,
+      "kind": "deliver",
+      "key": {
+        "intentId": "intent-42",
+        "payeeRevision": 2,
+        "correlationId": "check-2"
+      }
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "visible": [
+    "pending",
+    "pending",
+    "unavailable",
+    "unavailable"
+  ],
+  "decisions": [
+    "requested",
+    "waiting",
+    "timedOut",
+    "afterDeadline"
+  ],
+  "lastArrivalWins": "closeMatch"
+}

@@ -1,0 +1,15 @@
+{
+  "visible": [
+    "pending",
+    "pending",
+    "pending",
+    "closeMatch"
+  ],
+  "decisions": [
+    "requested",
+    "requested",
+    "differentCorrelation",
+    "applied"
+  ],
+  "lastArrivalWins": "closeMatch"
+}

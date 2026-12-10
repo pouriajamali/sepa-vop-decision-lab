@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Verification of Payee Decision Lab</title>
+<style>
+:root{color-scheme:dark;--bg:#0e1725;--panel:#182438;--border:#35465d;--ink:#f1f4f8;--muted:#b6c5d5;--blue:#94ceff;--gold:#ffd27c}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{width:min(1050px,100% - 40px);margin:40px auto 28px}
+h1{font-size:clamp(1.8rem,4vw,2.7rem);line-height:1.1;margin:.2em 0 .35em;letter-spacing:-.04em}
+h2{font-size:1.1rem;margin:0 0 12px}
+p{margin:0 0 10px}
+header p,footer,.muted{color:var(--muted)}
+.controls,.grid,.audit{margin-top:20px}
+.controls{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
+button,select{background:#20344e;color:var(--ink);border:1px solid var(--border);border-radius:7px;padding:8px 12px;font:inherit}
+button{cursor:pointer}
+button.primary{color:#101c2c;background:var(--blue);border-color:var(--blue);font-weight:700}
+button:disabled{opacity:.55;cursor:default}
+:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+section{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:17px 20px}
+.status{display:block;font-size:2rem;color:var(--blue);margin-bottom:.15em;font-weight:750}
+#baseline,.status[data-kind="closeMatch"],.status[data-kind="noMatch"],.status[data-kind="unavailable"]{color:var(--gold)}
+#notice{color:var(--gold)}
+.audit{overflow:auto}
+table{border-collapse:collapse;width:100%;text-align:left;font-size:.9rem}
+th,td{border-bottom:1px solid var(--border);padding:8px 9px;vertical-align:top}
+th{color:var(--muted);font-weight:600}
+td:first-child{white-space:nowrap}
+summary{cursor:pointer;color:var(--blue)}
+details{margin:14px 0}
+pre{white-space:pre-wrap;overflow-wrap:anywhere}
+footer{font-size:.88rem;margin-top:16px}
+@media(max-width:650px){main{width:calc(100% - 24px);margin:22px auto}.grid{grid-template-columns:1fr}.controls label{width:100%}}
+</style>
+<main>
+<header>
+<h1>Verification of Payee Decision Lab</h1>
+<p>See which verification result survives when the payee changes and the earlier response arrives late.</p>
+</header>
+<div class="controls">
+<label for="scenario">Scenario</label><select id="scenario"></select>
+<button id="previous" type="button">Previous</button>
+<button id="next" type="button" class="primary">Next event</button>
+<button id="reset" type="button">Reset</button>
+<span id="position" class="muted"></span>
+</div>
+<div class="grid" aria-live="polite" aria-atomic="true">
+<section>
+<h2>Payer view</h2>
+<strong id="outcome" class="status"></strong>
+<p id="registered"></p>
+<p id="notice"></p>
+<p id="binding" class="muted"></p>
+</section>
+<section>
+<h2>Last arrival wins</h2>
+<strong id="baseline" class="status"></strong>
+<p id="explanation"></p>
+<p id="policy" class="muted"></p>
+</section>
+</div>
+<section class="audit" aria-labelledby="auditHeading">
+<h2 id="auditHeading">Decision log</h2>
+<table><thead><tr><th scope="col">UTC time</th><th scope="col">Decision</th><th scope="col">Received</th><th scope="col">Payer sees</th></tr></thead><tbody id="trace"></tbody></table>
+<details><summary>CLI JSON for this scenario</summary><pre id="json"></pre></details>
+</section>
+<footer>Fictional data · Offline verification replay · Pouria Jamali</footer>
+</main>
+<script>
+"use strict";
+const scenarios = /*__DATA__*/;
+const byId = id => document.getElementById(id);
+const labels = {
+  pending:"Pending", match:"Match", closeMatch:"Close Match", noMatch:"No Match", unavailable:"Unavailable",
+  requested:"Request sent", waiting:"Waiting", applied:"Response accepted", timedOut:"Deadline reached",
+  afterDeadline:"After deadline", noActiveRequest:"No active request", differentIntent:"Different intent",
+  supersededRevision:"Different payee revision", differentCorrelation:"Different correlation",
+  duplicateResponse:"Duplicate response", alreadyResolved:"Request already completed"
+};
+const keyText = key => key ? key.intentId + " / rev " + key.payeeRevision + " / " + key.correlationId : "No active request";
+const select = byId("scenario");
+for (const scenario of scenarios) {
+  select.add(new Option(scenario.scenario.replaceAll("-", " "), scenario.scenario));
+}
+if (scenarios.some(scenario => scenario.scenario === "late-revision")) select.value = "late-revision";
+let index;
+function reset() {
+  const scenario = scenarios[select.selectedIndex];
+  index = scenario.scenario === "late-revision" ? scenario.timeline.length - 2 : 0;
+  render();
+}
+function render() {
+  const run = scenarios[select.selectedIndex];
+  const shown = run.timeline.slice(0, index + 1);
+  const current = shown[index];
+  const baseline = current.lastArrivalWins ?? "pending";
+  byId("outcome").dataset.kind = current.visible;
+  byId("outcome").textContent = labels[current.visible];
+  byId("registered").textContent = current.registeredName ? "Registered name: " + current.registeredName : "";
+  byId("notice").textContent = current.notice ?? "";
+  byId("binding").textContent = keyText(current.active);
+  byId("baseline").textContent = labels[baseline];
+  byId("explanation").textContent = current.decision === "supersededRevision"
+    ? "The arriving response belongs to a different payee revision. The payer view keeps the current result."
+    : "This comparison shows the result an arrival-only handler would display.";
+  byId("policy").textContent = "Policy: " + current.policy;
+  byId("position").textContent = "Event " + (index + 1) + " of " + run.timeline.length;
+  byId("previous").disabled = index === 0;
+  byId("next").disabled = index === run.timeline.length - 1;
+  byId("next").textContent = run.scenario === "late-revision" && index === run.timeline.length - 2
+    ? "Replay old Match" : "Next event";
+  const rows = shown.map(event => {
+    const row = document.createElement("tr");
+    const reply = event.received ? labels[event.received.outcome] + " · " + keyText(event.received.key) : "—";
+    for (const value of [new Date(event.atUtc).toISOString().slice(11), labels[event.decision], reply, labels[event.visible]]) {
+      const cell = row.insertCell();
+      cell.textContent = value;
+    }
+    return row;
+  });
+  byId("trace").replaceChildren(...rows);
+  byId("json").textContent = JSON.stringify(run, null, 2);
+}
+select.addEventListener("change", reset);
+byId("reset").addEventListener("click", reset);
+byId("previous").addEventListener("click", () => { index--; render(); });
+byId("next").addEventListener("click", () => { index++; render(); });
+reset();
+</script>
+</html>

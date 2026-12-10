@@ -1,0 +1,34 @@
+{
+  "id": "duplicate",
+  "startUtc": "2026-12-10T09:00:00Z",
+  "events": [
+    {
+      "atMs": 0,
+      "kind": "start",
+      "key": {
+        "intentId": "intent-42",
+        "payeeRevision": 2,
+        "correlationId": "check-2"
+      },
+      "payee": "edited"
+    },
+    {
+      "atMs": 300,
+      "kind": "deliver",
+      "key": {
+        "intentId": "intent-42",
+        "payeeRevision": 2,
+        "correlationId": "check-2"
+      }
+    },
+    {
+      "atMs": 400,
+      "kind": "deliver",
+      "key": {
+        "intentId": "intent-42",
+        "payeeRevision": 2,
+        "correlationId": "check-2"
+      }
+    }
+  ]
+}

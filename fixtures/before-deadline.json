@@ -1,0 +1,25 @@
+{
+  "id": "before-deadline",
+  "startUtc": "2026-12-10T09:00:00Z",
+  "events": [
+    {
+      "atMs": 0,
+      "kind": "start",
+      "key": {
+        "intentId": "intent-42",
+        "payeeRevision": 1,
+        "correlationId": "check-1"
+      },
+      "payee": "original"
+    },
+    {
+      "atMs": 4999,
+      "kind": "deliver",
+      "key": {
+        "intentId": "intent-42",
+        "payeeRevision": 1,
+        "correlationId": "check-1"
+      }
+    }
+  ]
+}
