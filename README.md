@@ -1,5 +1,14 @@
 # Verification of Payee Decision Lab
 
+<!-- portfolio-case-P3 -->
+## VoP shadow rollout
+
+One request → active result and shadow diff → reviewed future assignment.
+
+[Offline demo and local checks](docs/shadow-rollout/README.md) · [Design decision](docs/shadow-rollout/ADR.md) · [Case study](docs/shadow-rollout/ARTICLE.md)
+
+Author and maintainer: [Pouria Jamali](https://github.com/pouriajamali).
+
 A payer corrects a recipient and gets **Close Match**. A delayed **Match** for the previous recipient then arrives. This offline C#/.NET 10 lab replays both responses and shows which result reaches the payer.
 
 **Author and maintainer** · Pouria Jamali

@@ -12,6 +12,9 @@ try
         case ["run", var fixture, "--policy", var policy]:
             Write(ScenarioRunner.Run(ScenarioRunner.Read(fixture), PolicyProfile.Parse(policy)));
             return 0;
+        case ["shadow-rollout", var fixture]:
+            Write(ShadowRollout.Demo(ScenarioRunner.Read(fixture)));
+            return 0;
         case ["matrix"]:
             Write(PolicyProfile.Profiles);
             return 0;
@@ -45,7 +48,7 @@ try
             }
             return 0;
         default:
-            Console.Error.WriteLine("Usage: VopLab run <scenario.json> [--policy <id>] | matrix | names <pairs.json> | demo <fixture-directory> <output.html>");
+            Console.Error.WriteLine("Usage: VopLab run <scenario.json> [--policy <id>] | shadow-rollout <scenario.json> | matrix | names <pairs.json> | demo <fixture-directory> <output.html>");
             return 2;
     }
 }

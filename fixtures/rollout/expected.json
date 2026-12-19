@@ -1,0 +1,14 @@
+{
+  "activePolicy":"sample-v1.1",
+  "shadowPolicy":"preview-v2.0",
+  "customerOutcome":"unavailable",
+  "activeDetail":null,
+  "shadowDetail":"closedAccount",
+  "publicReason":"VerificationNotPossible",
+  "unreviewedDisposition":"HOLD_UNREVIEWED_DIFF",
+  "earlyDisposition":"HOLD_BEFORE_EFFECTIVE_DATE",
+  "reviewedDisposition":"READY_FOR_NEW_ASSIGNMENTS",
+  "regressionDisposition":"HOLD_ACTIVE_REGRESSION",
+  "rollbackNewPolicy":"sample-v1.1",
+  "priorReplayEqual":true
+}
