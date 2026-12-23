@@ -1,5 +1,7 @@
 # Verification of Payee Decision Lab
 
+[Shadow rollout · v1.2.0](https://github.com/pouriajamali/sepa-vop-decision-lab/releases/tag/v1.2.0) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
+
 <!-- portfolio-case-P3 -->
 ## VoP shadow rollout
 
@@ -61,7 +63,7 @@ dotnet run --project src/VopLab.csproj -c Release -- names fixtures/names/pairs.
 
 The name study runs independently of the simulated PSP responses. The counts describe the fixture pairs.
 
-[EPC sources and scope](docs/sources.md) · [Name-study method and limits](docs/name-study.md) · [Draft introduction](docs/promotion.md)
+[EPC sources and scope](docs/sources.md) · [Name-study method and limits](docs/name-study.md) · [Case study](docs/promotion.md)
 
 ## Feedback and security
 
