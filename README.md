@@ -1,21 +1,17 @@
 # Verification of Payee Decision Lab
 
-[Shadow rollout · v1.2.0](https://github.com/pouriajamali/sepa-vop-decision-lab/releases/tag/v1.2.0) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
+[Rollback replay · v1.3.0](https://github.com/pouriajamali/sepa-vop-decision-lab/releases/tag/v1.3.0) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
 
 <!-- portfolio-case-P3 -->
 ## VoP shadow rollout
 
-One request → active result and shadow diff → reviewed future assignment.
+When the payee is edited during a rollback, an older **Match** can arrive against a newer check. This offline C#/.NET 10 lab lets payments engineers replay the race and inspect which result reaches the payer.
 
-[Offline demo and local checks](docs/shadow-rollout/README.md) · [Design decision](docs/shadow-rollout/ADR.md) · [Case study](docs/shadow-rollout/ARTICLE.md)
+[Rollback demo and upgrade guide](docs/shadow-rollout/README.md) · [Design decision](docs/shadow-rollout/ADR.md) · [Original shadow rollout case study](docs/shadow-rollout/ARTICLE.md)
 
 Author and maintainer: [Pouria Jamali](https://github.com/pouriajamali).
 
-A payer corrects a recipient and gets **Close Match**. A delayed **Match** for the previous recipient then arrives. This offline C#/.NET 10 lab replays both responses and shows which result reaches the payer.
-
-**Author and maintainer** · Pouria Jamali
-
-[Download the offline demo (v1.1.0)](https://github.com/pouriajamali/sepa-vop-decision-lab/releases/download/v1.1.0/vop-demo.html) · [Source release v1.1.1](https://github.com/pouriajamali/sepa-vop-decision-lab/releases/tag/v1.1.1) · [Source ZIP](https://github.com/pouriajamali/sepa-vop-decision-lab/releases/download/v1.1.1/sepa-vop-decision-lab-v1.1.1-source.zip) · [SHA-256 checksum](https://github.com/pouriajamali/sepa-vop-decision-lab/releases/download/v1.1.1/SHA256SUMS.txt) · [Reference JSON result (v1.1.0)](https://github.com/pouriajamali/sepa-vop-decision-lab/releases/download/v1.1.0/result.json)
+[v1.3.0 source ZIP](https://github.com/pouriajamali/sepa-vop-decision-lab/releases/download/v1.3.0/sepa-vop-decision-lab-v1.3.0-source.zip) · [SHA-256 checksum](https://github.com/pouriajamali/sepa-vop-decision-lab/releases/download/v1.3.0/SHA256SUMS.txt) · [Archived v1.1.0 offline demo](https://github.com/pouriajamali/sepa-vop-decision-lab/releases/download/v1.1.0/vop-demo.html)
 
 ![After replaying the old Match, the payer view still shows Close Match and the decision log flags a different payee revision. The arrival-only comparison shows Match.](docs/images/stale-response-replay.png)
 
@@ -36,15 +32,15 @@ The payer view binds a response to the payment intent ID, the payee revision and
 
 ## Quickstart
 
-Extract the licensed `v1.1.1` source ZIP and run these commands in its root with the .NET 10 SDK. This source release adds the license and security policy and carries the `v1.1.0` simulator code and fixtures. Restore uses only the SDK and requires no NuGet feeds.
+Extract the `v1.3.0` source ZIP and run these commands from its root with the .NET 10 SDK. Restore uses only the SDK and requires no NuGet feeds.
 
 ```sh
 dotnet test tests/VopLab.Tests.csproj -c Release
-dotnet run --project src/VopLab.csproj -c Release -- run fixtures/late-revision.json
+dotnet run --project src/VopLab.csproj -c Release -- rollback-replay fixtures/rollout/rollback-payee.json > rollback.json
 dotnet run --project src/VopLab.csproj -c Release -- demo fixtures vop-demo.html
 ```
 
-Open the generated `vop-demo.html` in a browser. The test command runs 84 checks. The CLI exits `0` on a completed command, `1` on invalid input or file errors, and `2` on incorrect usage. Verification outcomes are recorded in JSON.
+Open the generated `vop-demo.html` and find **Payee edit during policy rollback**. At 200 ms, revision 3 stays Pending after the Match for revision 1 arrives. Revision 3 reaches Match when its own reply arrives at 5,199 ms. The CLI exits `0` on a completed command, `1` on invalid input or file errors, and `2` on incorrect usage. The [upgrade guide](docs/shadow-rollout/README.md) gives the commands for checking both reports against independent expectations.
 
 ## Rulebook profiles and the name study
 

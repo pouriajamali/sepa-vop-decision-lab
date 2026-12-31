@@ -26,13 +26,18 @@ public static class ScenarioRunner
 
     public static RunResult Run(Scenario scenario, PolicyProfile? profile = null)
     {
+        var policy = profile ?? PolicyProfile.Baseline;
+        return Run(scenario, policy, _ => policy);
+    }
+
+    internal static RunResult Run(Scenario scenario, PolicyProfile initial, Func<int, PolicyProfile> assign)
+    {
         if (string.IsNullOrWhiteSpace(scenario.Id) || scenario.StartUtc == default ||
             scenario.StartUtc.Offset != TimeSpan.Zero || scenario.Events is not { Length: > 0 })
             throw new InvalidDataException("A scenario ID, UTC start and events are required.");
 
         var clock = new ReplayClock(scenario.StartUtc);
-        var policy = profile ?? PolicyProfile.Baseline;
-        var payer = new PayerSession(clock, policy);
+        var payer = new PayerSession(clock, initial);
         var outbox = new Dictionary<RequestKey, Response>();
         var timeline = new List<Trace>();
         Outcome? lastArrival = null;
@@ -49,10 +54,11 @@ public static class ScenarioRunner
             {
                 case EventKind.Start:
                     var key = RequireKey(step.Key);
+                    var policy = assign(step.AtMs);
                     if (step.Override is not null || !outbox.TryAdd(key, SyntheticPsp.Reply(key, step.Payee, policy)))
                         throw new InvalidDataException("Start requires a fresh request key and no response override.");
                     lastArrival = null;
-                    timeline.Add(payer.Start(key));
+                    timeline.Add(payer.Start(key, policy));
                     break;
                 case EventKind.Deliver:
                     var sentKey = RequireKey(step.Key);
@@ -67,7 +73,7 @@ public static class ScenarioRunner
                     }
                     if (step.Override is not null)
                         response = response with { Key = RequireKey(step.Override) };
-                    foreach (var trace in payer.Receive(response))
+                    foreach (var trace in payer.Receive(response, sentKey))
                     {
                         if (trace.Decision == Decision.TimedOut)
                             lastArrival = Outcome.Unavailable;
@@ -87,7 +93,7 @@ public static class ScenarioRunner
             }
         }
 
-        return new RunResult(scenario.Id, policy.LabId, timeline.ToArray(), lastArrival);
+        return new RunResult(scenario.Id, initial.LabId, timeline.ToArray(), lastArrival);
     }
 
     private static RequestKey RequireKey(RequestKey? key)

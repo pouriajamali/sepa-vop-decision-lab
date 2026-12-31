@@ -1,0 +1,53 @@
+{
+  "scenario": {
+    "id": "payee-changes-during-policy-rollback",
+    "startUtc": "2027-11-28T09:00:00Z",
+    "events": [
+      { "atMs": 0, "kind": "start", "payee": "original",
+        "key": { "intentId": "rollback-example", "payeeRevision": 1, "correlationId": "request-1" } },
+      { "atMs": 25, "kind": "deliver",
+        "key": { "intentId": "rollback-example", "payeeRevision": 1, "correlationId": "request-1" } },
+      { "atMs": 100, "kind": "start", "payee": "edited",
+        "key": { "intentId": "rollback-example", "payeeRevision": 2, "correlationId": "request-2" } },
+      { "atMs": 120, "kind": "deliver",
+        "key": { "intentId": "rollback-example", "payeeRevision": 2, "correlationId": "request-2" } },
+      { "atMs": 121, "kind": "deliver",
+        "key": { "intentId": "rollback-example", "payeeRevision": 2, "correlationId": "request-2" } },
+      { "atMs": 200, "kind": "tick" },
+      { "atMs": 200, "kind": "start", "payee": "original",
+        "key": { "intentId": "rollback-example", "payeeRevision": 3, "correlationId": "request-3" } },
+      { "atMs": 200, "kind": "deliver",
+        "key": { "intentId": "rollback-example", "payeeRevision": 1, "correlationId": "request-1" } },
+      { "atMs": 201, "kind": "deliver",
+        "key": { "intentId": "rollback-example", "payeeRevision": 1, "correlationId": "request-1" } },
+      { "atMs": 202, "kind": "deliver",
+        "key": { "intentId": "rollback-example", "payeeRevision": 1, "correlationId": "request-1" },
+        "override": { "intentId": "rollback-example", "payeeRevision": 3, "correlationId": "request-old" } },
+      { "atMs": 203, "kind": "deliver",
+        "key": { "intentId": "rollback-example", "payeeRevision": 1, "correlationId": "request-1" },
+        "override": { "intentId": "rollback-example", "payeeRevision": 3, "correlationId": "request-3" } },
+      { "atMs": 5199, "kind": "deliver",
+        "key": { "intentId": "rollback-example", "payeeRevision": 3, "correlationId": "request-3" } },
+      { "atMs": 5200, "kind": "deliver",
+        "key": { "intentId": "rollback-example", "payeeRevision": 1, "correlationId": "request-1" } },
+      { "atMs": 5300, "kind": "start", "payee": "closed-account",
+        "key": { "intentId": "rollback-example", "payeeRevision": 4, "correlationId": "request-4" } },
+      { "atMs": 5310, "kind": "deliver",
+        "key": { "intentId": "rollback-example", "payeeRevision": 4, "correlationId": "request-4" } },
+      { "atMs": 5311, "kind": "deliver",
+        "key": { "intentId": "rollback-example", "payeeRevision": 1, "correlationId": "request-1" } },
+      { "atMs": 5400, "kind": "start", "payee": "original",
+        "key": { "intentId": "rollback-example", "payeeRevision": 5, "correlationId": "request-5" } },
+      { "atMs": 10400, "kind": "deliver",
+        "key": { "intentId": "rollback-example", "payeeRevision": 5, "correlationId": "request-5" } },
+      { "atMs": 10401, "kind": "deliver",
+        "key": { "intentId": "rollback-example", "payeeRevision": 1, "correlationId": "request-1" } }
+    ]
+  },
+  "primarySchedule": [
+    { "atMs": 0, "policy": "sample-v1.1" },
+    { "atMs": 100, "policy": "preview-v2.0" },
+    { "atMs": 200, "policy": "sample-v1.1" }
+  ],
+  "shadowPolicy": "preview-v2.0"
+}

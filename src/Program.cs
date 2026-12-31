@@ -15,6 +15,12 @@ try
         case ["shadow-rollout", var fixture]:
             Write(ShadowRollout.Demo(ScenarioRunner.Read(fixture)));
             return 0;
+        case ["rollback-replay", var fixture]:
+            Write(RollbackReplay.Run(RollbackReplay.Read(fixture)));
+            return 0;
+        case ["rollback-replay", var fixture, "--primary-only"]:
+            Write(RollbackReplay.Run(RollbackReplay.Read(fixture), includeShadow: false));
+            return 0;
         case ["matrix"]:
             Write(PolicyProfile.Profiles);
             return 0;
@@ -31,13 +37,15 @@ try
             if (scenarios.Select(scenario => scenario.Id).Distinct(StringComparer.Ordinal).Count() != scenarios.Length)
                 throw new InvalidDataException("Demo scenario IDs must be unique.");
             var nameFile = Path.Combine(folder, "names", "pairs.json");
+            var rollbackFile = Path.Combine(folder, "rollout", "rollback-payee.json");
             var dataset = new
             {
                 Profiles = PolicyProfile.Profiles,
                 Runs = (from profile in PolicyProfile.Profiles
                         from scenario in scenarios
                         select ScenarioRunner.Run(scenario, profile)).ToArray(),
-                Names = NameStudy.Compare(NameStudy.Read(nameFile))
+                Names = NameStudy.Compare(NameStudy.Read(nameFile)),
+                Rollback = File.Exists(rollbackFile) ? RollbackReplay.Run(RollbackReplay.Read(rollbackFile)) : null
             };
             using (var stream = typeof(ScenarioRunner).Assembly.GetManifestResourceStream("VopLab.Demo")!)
             using (var reader = new StreamReader(stream))
@@ -48,7 +56,7 @@ try
             }
             return 0;
         default:
-            Console.Error.WriteLine("Usage: VopLab run <scenario.json> [--policy <id>] | shadow-rollout <scenario.json> | matrix | names <pairs.json> | demo <fixture-directory> <output.html>");
+            Console.Error.WriteLine("Usage: VopLab run <scenario.json> [--policy <id>] | shadow-rollout <scenario.json> | rollback-replay <fixture.json> [--primary-only] | matrix | names <pairs.json> | demo <fixture-directory> <output.html>");
             return 2;
     }
 }

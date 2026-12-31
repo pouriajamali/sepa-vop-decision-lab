@@ -68,6 +68,15 @@ footer{font-size:.88rem;margin-top:16px}
 <table><thead><tr><th scope="col">UTC time</th><th scope="col">Decision</th><th scope="col">Received</th><th scope="col">Payer sees</th></tr></thead><tbody id="trace"></tbody></table>
 <details><summary>CLI JSON for this scenario</summary><pre id="json"></pre></details>
 </section>
+<section class="audit" id="rollback" aria-labelledby="rollbackHeading" hidden>
+<h2 id="rollbackHeading">Payee edit during policy rollback</h2>
+<p class="muted">At 200 ms the original payee label returns under revision 3. The old Match for revision 1 leaves revision 3 pending.</p>
+<table>
+<thead><tr><th scope="col">Time (ms)</th><th scope="col">Active request</th><th scope="col">Primary policy</th><th scope="col">Received</th><th scope="col">Decision</th><th scope="col">Payer sees</th><th scope="col">Shadow detail</th></tr></thead>
+<tbody id="rollbackTrace"></tbody>
+</table>
+<details><summary>Rollback replay JSON</summary><pre id="rollbackJson"></pre></details>
+</section>
 <section class="audit" aria-labelledby="policyHeading">
 <h2 id="policyHeading">Policy matrix</h2>
 <table><thead><tr><th scope="col">Lab profile</th><th scope="col">EPC effective date</th><th scope="col">Replay behavior</th></tr></thead><tbody id="matrix"></tbody></table>
@@ -89,7 +98,8 @@ const labels = {
   requested:"Request sent", waiting:"Waiting", applied:"Response accepted", timedOut:"Deadline reached",
   afterDeadline:"After deadline", noActiveRequest:"No active request", differentIntent:"Different intent",
   supersededRevision:"Different payee revision", differentCorrelation:"Different correlation",
-  duplicateResponse:"Duplicate response", alreadyResolved:"Request already completed"
+  duplicateResponse:"Duplicate response", alreadyResolved:"Request already completed",
+  misattributedResponse:"Reply belongs to another request"
 };
 const keyText = key => key ? key.intentId + " / rev " + key.payeeRevision + " / " + key.correlationId : "No active request";
 const select = byId("scenario");
@@ -98,6 +108,21 @@ function rowFor(values) {
   const row = document.createElement("tr");
   for (const value of values) row.insertCell().textContent = value;
   return row;
+}
+if (dataset.rollback) {
+  const replay = dataset.rollback;
+  const started = Date.parse(replay.startUtc);
+  for (const [index, event] of replay.primary.entries()) {
+    const received = event.received
+      ? labels[event.received.outcome] + " · " + keyText(event.replyOrigin ?? event.received.key)
+      : "—";
+    const detail = replay.shadow[index].detail;
+    byId("rollbackTrace").append(rowFor([Date.parse(event.atUtc) - started, keyText(event.active),
+      event.policy, received, labels[event.decision], labels[event.visible],
+      detail === "closedAccount" ? "Closed account" : detail === "accountOutOfScope" ? "Account outside VoP scope" : "—"]));
+  }
+  byId("rollbackJson").textContent = JSON.stringify(replay, null, 2);
+  byId("rollback").hidden = false;
 }
 for (const policy of dataset.profiles) {
   profile.add(new Option(policy.epcRulebook + " · " + policy.label, policy.labId));
